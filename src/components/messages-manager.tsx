@@ -1,9 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useState, useEffect, useCallback } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -13,11 +12,10 @@ import { ChatUtils } from '@/lib/chat-utils';
 
 interface MessagesManagerProps {
   loading: boolean;
-  getAllConversations: (platform?: 'facebook' | 'instagram' | 'all') => Promise<any>;
-  getFacebookConversations: () => Promise<any>;
-  getInstagramConversations: () => Promise<any>;
-  sendFacebookMessage: (recipientId: string, message: string) => Promise<any>;
-  sendInstagramMessage: (recipientId: string, message: string) => Promise<any>;
+  getFacebookConversations: () => Promise<unknown>;
+  getInstagramConversations: () => Promise<unknown>;
+  sendFacebookMessage: (recipientId: string, message: string) => Promise<unknown>;
+  sendInstagramMessage: (recipientId: string, message: string) => Promise<unknown>;
   config: {
     facebook: { accessToken: string; pageId: string };
     instagram: { accessToken: string; accountId: string };
@@ -25,9 +23,24 @@ interface MessagesManagerProps {
   autoLoaded?: boolean;
 }
 
+interface ConversationData {
+  facebook: unknown[];
+  instagram: unknown[];
+}
+
+interface FetchErrors {
+  facebook?: string;
+  instagram?: string;
+}
+
+interface SelectedConversation {
+  recipientId: string;
+  platform: 'facebook' | 'instagram';
+  recipientName: string;
+}
+
 export function MessagesManager({
   loading,
-  getAllConversations,
   getFacebookConversations,
   getInstagramConversations,
   sendFacebookMessage,
@@ -35,30 +48,20 @@ export function MessagesManager({
   config,
   autoLoaded = false,
 }: MessagesManagerProps) {
-  const [conversations, setConversations] = useState<{
-    facebook: any[];
-    instagram: any[];
-  }>({
+  const [conversations, setConversations] = useState<ConversationData>({
     facebook: [],
     instagram: [],
   });
   const [messageText, setMessageText] = useState('');
-  const [selectedConversation, setSelectedConversation] = useState<{
-    recipientId: string;
-    platform: 'facebook' | 'instagram';
-    recipientName: string;
-  } | null>(null);
+  const [selectedConversation, setSelectedConversation] = useState<SelectedConversation | null>(null);
   const [sendingMessage, setSendingMessage] = useState(false);
   const [lastFetchTime, setLastFetchTime] = useState<Date | null>(null);
-  const [fetchErrors, setFetchErrors] = useState<{
-    facebook?: string;
-    instagram?: string;
-  }>({});
+  const [fetchErrors, setFetchErrors] = useState<FetchErrors>({});
 
-  const fetchConversations = async () => {
+  const fetchConversations = useCallback(async () => {
     try {
-      const newConversations = { facebook: [], instagram: [] };
-      const newErrors: typeof fetchErrors = {};
+      const newConversations: ConversationData = { facebook: [], instagram: [] };
+      const newErrors: FetchErrors = {};
       
       // Fetch Facebook conversations if configured
       if (config.facebook.accessToken && config.facebook.pageId) {
@@ -66,10 +69,10 @@ export function MessagesManager({
           console.log('Fetching Facebook conversations...');
           const facebookResult = await getFacebookConversations();
           console.log('Facebook conversations result:', facebookResult);
-          newConversations.facebook = Array.isArray(facebookResult) ? facebookResult : (facebookResult?.data || []);
-        } catch (error: any) {
+          newConversations.facebook = Array.isArray(facebookResult) ? facebookResult : ((facebookResult as { data?: unknown[] })?.data || []);
+        } catch (error) {
           console.error('Facebook conversations error:', error);
-          newErrors.facebook = error.message;
+          newErrors.facebook = (error as Error).message;
           newConversations.facebook = [];
         }
       }
@@ -80,10 +83,10 @@ export function MessagesManager({
           console.log('Fetching Instagram conversations...');
           const instagramResult = await getInstagramConversations();
           console.log('Instagram conversations result:', instagramResult);
-          newConversations.instagram = Array.isArray(instagramResult) ? instagramResult : (instagramResult?.data || []);
-        } catch (error: any) {
+          newConversations.instagram = Array.isArray(instagramResult) ? instagramResult : ((instagramResult as { data?: unknown[] })?.data || []);
+        } catch (error) {
           console.error('Instagram conversations error:', error);
-          newErrors.instagram = error.message;
+          newErrors.instagram = (error as Error).message;
           newConversations.instagram = [];
         }
       }
@@ -95,7 +98,7 @@ export function MessagesManager({
       console.error('Error fetching conversations:', error);
       setConversations({ facebook: [], instagram: [] });
     }
-  };
+  }, [config.facebook.accessToken, config.facebook.pageId, config.instagram.accessToken, config.instagram.accountId, getFacebookConversations, getInstagramConversations]);
 
   const handleSendMessage = async () => {
     if (!selectedConversation || !messageText.trim()) return;
@@ -125,7 +128,7 @@ export function MessagesManager({
       console.log('MessagesManager: Auto-fetching conversations on mount...');
       fetchConversations();
     }
-  }, [autoLoaded, config.facebook.accessToken, config.instagram.accessToken]);
+  }, [autoLoaded, config.facebook.accessToken, config.instagram.accessToken, fetchConversations]);
 
   // Update conversations when auto-loaded data is available
   useEffect(() => {
@@ -133,13 +136,28 @@ export function MessagesManager({
       console.log('MessagesManager: Triggering fetch after auto-load...');
       fetchConversations();
     }
-  }, [autoLoaded]);
+  }, [autoLoaded, conversations.facebook.length, conversations.instagram.length, fetchConversations]);
 
   const ConversationCard = ({ 
     conversation, 
     platform 
   }: { 
-    conversation: any; 
+    conversation: {
+      id: string;
+      messages?: {
+        data: Array<{
+          id: string;
+          from?: {
+            name?: string;
+            username?: string;
+            id: string;
+          };
+          message: string;
+          created_time: string;
+          sender?: string;
+        }>;
+      };
+    }; 
     platform: 'facebook' | 'instagram' 
   }) => {
     const messages = conversation.messages?.data || [];
@@ -185,7 +203,7 @@ export function MessagesManager({
             <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide">
               Recent Messages ({messages.length}):
             </h4>
-            {messages.slice(0, 3).map((message: any) => (
+            {messages.slice(0, 3).map((message) => (
               <div key={message.id} className="bg-gray-50 p-2 rounded text-xs">
                 <div className="flex justify-between items-start mb-1">
                   <span className="font-medium">
@@ -278,7 +296,7 @@ export function MessagesManager({
             </h4>
             <p className="text-sm text-yellow-700 mb-3">
               {error.includes('pages_messaging') 
-                ? 'Your access token needs the "pages_messaging" permission to access conversations.'
+                ? 'Your access token needs the &quot;pages_messaging&quot; permission to access conversations.'
                 : error}
             </p>
             {error.includes('pages_messaging') && (
@@ -286,7 +304,7 @@ export function MessagesManager({
                 <p className="text-xs text-yellow-600 font-medium">To fix this:</p>
                 <ol className="text-xs text-yellow-600 space-y-1 list-decimal list-inside">
                   <li>Go to Facebook Graph API Explorer</li>
-                  <li>Add the "pages_messaging" permission</li>
+                  <li>Add the &quot;pages_messaging&quot; permission</li>
                   <li>Generate a new Page Access Token</li>
                   <li>Update your configuration</li>
                 </ol>
@@ -369,8 +387,8 @@ export function MessagesManager({
             ) : (
               conversations.facebook.map((conversation) => (
                 <ConversationCard 
-                  key={conversation.id} 
-                  conversation={conversation} 
+                  key={(conversation as { id: string }).id} 
+                  conversation={conversation as { id: string; messages?: { data: Array<{ id: string; from?: { name?: string; username?: string; id: string }; message: string; created_time: string; sender?: string }> } }} 
                   platform="facebook" 
                 />
               ))
@@ -399,8 +417,8 @@ export function MessagesManager({
             ) : (
               conversations.instagram.map((conversation) => (
                 <ConversationCard 
-                  key={conversation.id} 
-                  conversation={conversation} 
+                  key={(conversation as { id: string }).id} 
+                  conversation={conversation as { id: string; messages?: { data: Array<{ id: string; from?: { name?: string; username?: string; id: string }; message: string; created_time: string; sender?: string }> } }} 
                   platform="instagram" 
                 />
               ))

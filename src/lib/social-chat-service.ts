@@ -1,6 +1,21 @@
 import { FacebookPostsAPI, FacebookMessengerAPI } from './facebook-api';
 import { InstagramPostsAPI, InstagramDirectMessagesAPI } from './instagram-api';
 
+interface FacebookConfig {
+  accessToken: string;
+  pageId: string;
+}
+
+interface InstagramConfig {
+  accessToken: string;
+  accountId: string;
+}
+
+interface ServiceConfig {
+  facebook?: FacebookConfig;
+  instagram?: InstagramConfig;
+}
+
 // Unified Social Chat Service
 export class SocialChatService {
   private facebookPostsAPI?: FacebookPostsAPI;
@@ -8,16 +23,7 @@ export class SocialChatService {
   private instagramPostsAPI?: InstagramPostsAPI;
   private instagramDMAPI?: InstagramDirectMessagesAPI;
 
-  constructor(config: {
-    facebook?: {
-      accessToken: string;
-      pageId: string;
-    };
-    instagram?: {
-      accessToken: string;
-      accountId: string;
-    };
-  }) {
+  constructor(config: ServiceConfig) {
     if (config.facebook) {
       this.facebookPostsAPI = new FacebookPostsAPI(
         config.facebook.accessToken,
@@ -42,7 +48,7 @@ export class SocialChatService {
   }
 
   // Facebook Methods
-  async getFacebookPosts(options?: any) {
+  async getFacebookPosts(options?: Record<string, unknown>) {
     if (!this.facebookPostsAPI) {
       throw new Error('Facebook API not configured');
     }
@@ -78,7 +84,7 @@ export class SocialChatService {
   }
 
   // Instagram Methods
-  async getInstagramPosts(options?: any) {
+  async getInstagramPosts(options?: Record<string, unknown>) {
     if (!this.instagramPostsAPI) {
       throw new Error('Instagram API not configured');
     }
@@ -115,13 +121,13 @@ export class SocialChatService {
 
   // Unified Methods
   async getAllPosts(platform: 'facebook' | 'instagram' | 'all' = 'all') {
-    const results: any = {};
+    const results: Record<string, unknown> = {};
 
     if (platform === 'facebook' || platform === 'all') {
       try {
         results.facebook = await this.getFacebookPosts();
       } catch (error) {
-        results.facebook = { error: error.message };
+        results.facebook = { error: (error as Error).message };
       }
     }
 
@@ -129,7 +135,7 @@ export class SocialChatService {
       try {
         results.instagram = await this.getInstagramPosts();
       } catch (error) {
-        results.instagram = { error: error.message };
+        results.instagram = { error: (error as Error).message };
       }
     }
 
@@ -137,13 +143,13 @@ export class SocialChatService {
   }
 
   async getAllConversations(platform: 'facebook' | 'instagram' | 'all' = 'all') {
-    const results: any = {};
+    const results: Record<string, unknown> = {};
 
     if (platform === 'facebook' || platform === 'all') {
       try {
         results.facebook = await this.getFacebookConversations();
       } catch (error) {
-        results.facebook = { error: error.message };
+        results.facebook = { error: (error as Error).message };
       }
     }
 
@@ -151,7 +157,7 @@ export class SocialChatService {
       try {
         results.instagram = await this.getInstagramConversations();
       } catch (error) {
-        results.instagram = { error: error.message };
+        results.instagram = { error: (error as Error).message };
       }
     }
 

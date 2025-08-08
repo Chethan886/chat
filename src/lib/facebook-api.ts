@@ -73,7 +73,7 @@ export class FacebookPostsAPI {
     data: FacebookPost[];
     paging?: { previous?: string; next?: string };
   }> {
-    const { after, before, category, type, fromDate, toDate, limit = 10 } = options;
+    const { after, before, type, fromDate, toDate, limit = 10 } = options;
 
     console.log('FacebookPostsAPI: Fetching posts with options:', options);
 
@@ -132,18 +132,22 @@ export class FacebookPostsAPI {
       }
       
       return response.data;
-    } catch (error: any) {
-      console.error('Facebook API Error:', error.response?.data || error.message);
+    } catch (error) {
+      console.error('Facebook API Error:', error instanceof Error ? error.message : 'Unknown error');
       
       // Provide more specific error messages
-      if (error.response?.status === 400) {
-        throw new Error(`Facebook API Error: ${error.response.data?.error?.message || 'Bad request'}`);
-      } else if (error.response?.status === 403) {
-        throw new Error('Facebook API Error: Access denied. Check your token permissions.');
-      } else if (error.response?.status === 404) {
-        throw new Error('Facebook API Error: Page not found. Check your Page ID.');
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 400) {
+          throw new Error(`Facebook API Error: ${error.response.data?.error?.message || 'Bad request'}`);
+        } else if (error.response?.status === 403) {
+          throw new Error('Facebook API Error: Access denied. Check your token permissions.');
+        } else if (error.response?.status === 404) {
+          throw new Error('Facebook API Error: Page not found. Check your Page ID.');
+        } else {
+          throw new Error(`Failed to fetch posts: ${error.response?.data?.error?.message || error.message}`);
+        }
       } else {
-        throw new Error(`Failed to fetch posts: ${error.response?.data?.error?.message || error.message}`);
+        throw new Error(`Failed to fetch posts: ${error instanceof Error ? error.message : 'Unknown error'}`);
       }
     }
   }
@@ -159,8 +163,12 @@ export class FacebookPostsAPI {
         `https://graph.facebook.com/v21.0/${postId}/comments?fields=id,from,message,created_time,comments&access_token=${this.accessToken}`
       );
       return response.data;
-    } catch (error: any) {
-      throw new Error(`Failed to fetch comments: ${error.response?.data?.error?.message || error.message}`);
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        throw new Error(`Failed to fetch comments: ${error.response?.data?.error?.message || error.message}`);
+      } else {
+        throw new Error(`Failed to fetch comments: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     }
   }
 
@@ -169,7 +177,7 @@ export class FacebookPostsAPI {
    */
   async replyToComment(commentId: string, message: string): Promise<{
     success: boolean;
-    data?: any;
+    data?: unknown;
   }> {
     try {
       const response = await axios.post(
@@ -180,8 +188,12 @@ export class FacebookPostsAPI {
         }
       );
       return { success: true, data: response.data };
-    } catch (error: any) {
-      throw new Error(`Failed to reply to comment: ${error.response?.data?.error?.message || error.message}`);
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        throw new Error(`Failed to reply to comment: ${error.response?.data?.error?.message || error.message}`);
+      } else {
+        throw new Error(`Failed to reply to comment: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     }
   }
 
@@ -195,8 +207,12 @@ export class FacebookPostsAPI {
         { access_token: this.accessToken }
       );
       return { success: true };
-    } catch (error: any) {
-      throw new Error(`Failed to like comment: ${error.response?.data?.error?.message || error.message}`);
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        throw new Error(`Failed to like comment: ${error.response?.data?.error?.message || error.message}`);
+      } else {
+        throw new Error(`Failed to like comment: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     }
   }
 }
@@ -220,8 +236,12 @@ export class FacebookMessengerAPI {
         `https://graph.facebook.com/v21.0/${this.pageId}/conversations?fields=messages.limit(10){id,from,to,message,created_time}&access_token=${this.accessToken}`
       );
       return response.data.data || [];
-    } catch (error: any) {
-      throw new Error(`Failed to fetch conversations: ${error.response?.data?.error?.message || error.message}`);
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        throw new Error(`Failed to fetch conversations: ${error.response?.data?.error?.message || error.message}`);
+      } else {
+        throw new Error(`Failed to fetch conversations: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     }
   }
 
@@ -230,7 +250,7 @@ export class FacebookMessengerAPI {
    */
   async sendDirectMessage(recipientId: string, message: string): Promise<{
     success: boolean;
-    result?: any;
+    result?: unknown;
   }> {
     try {
       const response = await axios.post(
@@ -245,8 +265,12 @@ export class FacebookMessengerAPI {
         }
       );
       return { success: true, result: response.data };
-    } catch (error: any) {
-      throw new Error(`Failed to send message: ${error.response?.data?.error?.message || error.message}`);
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        throw new Error(`Failed to send message: ${error.response?.data?.error?.message || error.message}`);
+      } else {
+        throw new Error(`Failed to send message: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     }
   }
 }

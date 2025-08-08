@@ -2,11 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Facebook, Instagram, MessageCircle, FileText, Settings, Loader2 } from 'lucide-react';
+import { MessageCircle, FileText, Settings, Loader2 } from 'lucide-react';
 import { PostsManager } from '@/components/posts-manager';
 import { MessagesManager } from '@/components/messages-manager';
 import { ConfigurationPanel } from '@/components/configuration-panel';
@@ -14,9 +12,20 @@ import { DebugPanel } from '@/components/debug-panel';
 import { useSocialChat } from '@/hooks/use-social-chat';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 
+interface Config {
+  facebook: {
+    accessToken: string;
+    pageId: string;
+  };
+  instagram: {
+    accessToken: string;
+    accountId: string;
+  };
+}
+
 export default function HomePage() {
   // Use localStorage to persist configuration
-  const [config, setConfig, isConfigLoaded] = useLocalStorage('social-media-config', {
+  const [config, setConfig, isConfigLoaded] = useLocalStorage<Config>('social-media-config', {
     facebook: {
       accessToken: '',
       pageId: '',
@@ -43,7 +52,6 @@ export default function HomePage() {
     isInitialized,
     getFacebookPosts,
     getInstagramPosts,
-    getAllConversations,
     getFacebookConversations,
     getInstagramConversations,
     replyToFacebookComment,
@@ -52,7 +60,7 @@ export default function HomePage() {
     sendInstagramMessage,
   } = useSocialChat(isConfigured ? config : {});
 
-  const handleConfigSave = (newConfig: typeof config) => {
+  const handleConfigSave = (newConfig: Config) => {
     console.log('Saving config:', newConfig);
     setConfig(newConfig);
     setShowConfiguration(false); // Hide configuration panel after saving
@@ -96,8 +104,8 @@ export default function HomePage() {
               try {
                 console.log('Auto-loading Facebook conversations...');
                 await getFacebookConversations();
-              } catch (convError: any) {
-                console.warn('Facebook conversations not available:', convError.message);
+              } catch (convError) {
+                console.warn('Facebook conversations not available:', (convError as Error).message);
                 // Don't fail the entire load process if conversations fail
               }
             }
@@ -108,8 +116,8 @@ export default function HomePage() {
               try {
                 console.log('Auto-loading Instagram conversations...');
                 await getInstagramConversations();
-              } catch (convError: any) {
-                console.warn('Instagram conversations not available:', convError.message);
+              } catch (convError) {
+                console.warn('Instagram conversations not available:', (convError as Error).message);
               }
             }
           } catch (error) {
@@ -261,7 +269,6 @@ export default function HomePage() {
           <TabsContent value="messages">
             <MessagesManager
               loading={loading}
-              getAllConversations={getAllConversations}
               getFacebookConversations={getFacebookConversations}
               getInstagramConversations={getInstagramConversations}
               sendFacebookMessage={sendFacebookMessage}

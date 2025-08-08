@@ -18,10 +18,11 @@ export async function GET(request: NextRequest) {
     const conversations = await instagramDMAPI.fetchConversations();
 
     return NextResponse.json({ data: conversations });
-  } catch (error: any) {
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Failed to fetch messages';
     console.error('Error fetching Instagram messages:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch messages' },
+      { error: errorMessage },
       { status: 500 }
     );
   }
@@ -42,11 +43,13 @@ export async function POST(request: NextRequest) {
     const result = await instagramDMAPI.sendDirectMessage(recipientId, message);
 
     return NextResponse.json(result);
-  } catch (error: any) {
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Failed to send message';
     console.error('Error sending Instagram message:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to send message' },
+      { error: errorMessage },
       { status: 500 }
     );
   }
 }
+  

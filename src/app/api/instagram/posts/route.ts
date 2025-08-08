@@ -25,10 +25,11 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.json(posts);
-  } catch (error: any) {
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Failed to fetch posts';
     console.error('Error fetching Instagram posts:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch posts' },
+      { error: errorMessage },
       { status: 500 }
     );
   }

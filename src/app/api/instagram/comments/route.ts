@@ -19,10 +19,11 @@ export async function GET(request: NextRequest) {
     const comments = await instagramAPI.fetchPostComments(postId);
 
     return NextResponse.json(comments);
-  } catch (error: any) {
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Failed to fetch comments';
     console.error('Error fetching Instagram comments:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch comments' },
+      { error: errorMessage },
       { status: 500 }
     );
   }
@@ -43,10 +44,11 @@ export async function POST(request: NextRequest) {
     const result = await instagramAPI.replyToComment(commentId, message);
 
     return NextResponse.json(result);
-  } catch (error: any) {
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Failed to post reply';
     console.error('Error posting Instagram reply:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to post reply' },
+      { error: errorMessage },
       { status: 500 }
     );
   }

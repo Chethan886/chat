@@ -80,8 +80,12 @@ export class InstagramPostsAPI {
     try {
       const response = await axios.get(apiUrl);
       return response.data;
-    } catch (error: any) {
-      throw new Error(`Failed to fetch Instagram posts: ${error.response?.data?.error?.message || error.message}`);
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        throw new Error(`Failed to fetch Instagram posts: ${error.response?.data?.error?.message || error.message}`);
+      } else {
+        throw new Error(`Failed to fetch Instagram posts: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     }
   }
 
@@ -96,8 +100,12 @@ export class InstagramPostsAPI {
         `https://graph.facebook.com/v21.0/${postId}/comments?fields=username,text,timestamp,like_count,replies{media,from,username,text,like_count}&access_token=${this.accessToken}`
       );
       return response.data;
-    } catch (error: any) {
-      throw new Error(`Failed to fetch Instagram comments: ${error.response?.data?.error?.message || error.message}`);
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        throw new Error(`Failed to fetch Instagram comments: ${error.response?.data?.error?.message || error.message}`);
+      } else {
+        throw new Error(`Failed to fetch Instagram comments: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     }
   }
 
@@ -106,7 +114,7 @@ export class InstagramPostsAPI {
    */
   async replyToComment(commentId: string, message: string): Promise<{
     success: boolean;
-    data?: any;
+    data?: unknown;
   }> {
     try {
       const response = await axios.post(
@@ -117,8 +125,12 @@ export class InstagramPostsAPI {
         }
       );
       return { success: true, data: response.data };
-    } catch (error: any) {
-      throw new Error(`Failed to reply to Instagram comment: ${error.response?.data?.error?.message || error.message}`);
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        throw new Error(`Failed to reply to Instagram comment: ${error.response?.data?.error?.message || error.message}`);
+      } else {
+        throw new Error(`Failed to reply to Instagram comment: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     }
   }
 
@@ -132,8 +144,12 @@ export class InstagramPostsAPI {
         { access_token: this.accessToken }
       );
       return { success: true };
-    } catch (error: any) {
-      throw new Error(`Failed to like Instagram comment: ${error.response?.data?.error?.message || error.message}`);
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        throw new Error(`Failed to like Instagram comment: ${error.response?.data?.error?.message || error.message}`);
+      } else {
+        throw new Error(`Failed to like Instagram comment: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     }
   }
 }
@@ -157,8 +173,12 @@ export class InstagramDirectMessagesAPI {
         `https://graph.facebook.com/v22.0/${this.accountId}/conversations?fields=messages.limit(10){id,from,to,message,created_time}&platform=instagram&access_token=${this.accessToken}`
       );
       return response.data.data || [];
-    } catch (error: any) {
-      throw new Error(`Failed to fetch Instagram conversations: ${error.response?.data?.error?.message || error.message}`);
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        throw new Error(`Failed to fetch Instagram conversations: ${error.response?.data?.error?.message || error.message}`);
+      } else {
+        throw new Error(`Failed to fetch Instagram conversations: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     }
   }
 
@@ -167,7 +187,7 @@ export class InstagramDirectMessagesAPI {
    */
   async sendDirectMessage(recipientId: string, message: string): Promise<{
     success: boolean;
-    result?: any;
+    result?: unknown;
   }> {
     try {
       const response = await axios.post(
@@ -182,8 +202,12 @@ export class InstagramDirectMessagesAPI {
         }
       );
       return { success: true, result: response.data };
-    } catch (error: any) {
-      throw new Error(`Failed to send Instagram DM: ${error.response?.data?.error?.message || error.message}`);
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        throw new Error(`Failed to send Instagram DM: ${error.response?.data?.error?.message || error.message}`);
+      } else {
+        throw new Error(`Failed to send Instagram DM: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     }
   }
 }
